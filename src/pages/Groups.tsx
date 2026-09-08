@@ -39,8 +39,8 @@ export default function Groups() {
       ...g,
       overseer_name: pubsData?.find(p => p.id === g.overseer_id)?.full_name || "-",
       assistant_name: pubsData?.find(p => p.id === g.assistant_id)?.full_name || "-",
-      // Exclude 'mudou' and 'inactive' from the main count
-      count: pubsData?.filter(p => p.group_id === g.id && p.status !== 'mudou' && p.status !== 'inactive').length || 0,
+      // Exclude 'mudou', 'inactive' e 'estudante' da contagem de publicadores
+      count: pubsData?.filter(p => p.group_id === g.id && !['mudou', 'inactive', 'estudante'].includes(p.status)).length || 0,
       inactiveCount: pubsData?.filter(p => p.group_id === g.id && p.status === 'inactive').length || 0
     })) || []);
   };
@@ -214,7 +214,7 @@ export default function Groups() {
                           </TableCell>
                           <TableCell className="text-right">
                             <Badge variant={p.status === 'active' ? 'secondary' : p.status === 'inactive' ? 'destructive' : 'outline'}>
-                              {p.status === 'active' ? 'Ativo' : p.status === 'inactive' ? 'Inativo' : p.status}
+                              {p.status === 'active' ? 'Ativo' : p.status === 'inactive' ? 'Inativo' : p.status === 'estudante' ? 'Estudante' : p.status === 'repreendido' ? 'Repreendido' : p.status}
                             </Badge>
                           </TableCell>
                         </TableRow>

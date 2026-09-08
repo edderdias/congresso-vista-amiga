@@ -55,7 +55,7 @@ export type Database = {
           gender: 'M' | 'F' | null
           privileges: string[]
           hope: 'anointed' | 'other_sheep' | null
-          status: 'active' | 'inactive' | 'repreendido' | 'removido' | 'mudou'
+          status: 'active' | 'inactive' | 'repreendido' | 'removido' | 'mudou' | 'estudante'
           group_id: string | null
           aux_pioneer_mode: 'indeterminado' | 'mes_unico' | 'periodo' | null
           aux_pioneer_start_month: string | null
@@ -72,7 +72,7 @@ export type Database = {
           gender?: 'M' | 'F' | null
           privileges?: string[]
           hope?: 'anointed' | 'other_sheep' | null
-          status?: 'active' | 'inactive' | 'repreendido' | 'removido' | 'mudou'
+          status?: 'active' | 'inactive' | 'repreendido' | 'removido' | 'mudou' | 'estudante'
           group_id?: string | null
           aux_pioneer_mode?: 'indeterminado' | 'mes_unico' | 'periodo' | null
           aux_pioneer_start_month?: string | null
@@ -89,7 +89,7 @@ export type Database = {
           gender?: 'M' | 'F' | null
           privileges?: string[]
           hope?: 'anointed' | 'other_sheep' | null
-          status?: 'active' | 'inactive' | 'repreendido' | 'removido' | 'mudou'
+          status?: 'active' | 'inactive' | 'repreendido' | 'removido' | 'mudou' | 'estudante'
           group_id?: string | null
           aux_pioneer_mode?: 'indeterminado' | 'mes_unico' | 'periodo' | null
           aux_pioneer_start_month?: string | null

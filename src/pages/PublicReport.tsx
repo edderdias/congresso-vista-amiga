@@ -104,7 +104,7 @@ export default function PublicReport() {
       .from("publishers")
       .select("id, full_name, privileges, aux_pioneer_mode, aux_pioneer_start_month, aux_pioneer_end_month")
       .eq("group_id", groupId)
-      .not("status", "in", '("mudou","removido")')
+      .not("status", "in", '("mudou","removido","estudante")')
       .order("full_name");
     setPublishers(data || []);
   };

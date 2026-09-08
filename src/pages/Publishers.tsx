@@ -173,10 +173,12 @@ export default function Publishers() {
   const paginated = filtered.slice((currentPage - 1) * 10, currentPage * 10);
 
   const now = new Date();
+  // "estudante" não é publicador: fica de fora de toda contagem, junto de mudou/removido.
+  const naoContaComoPublicador = ['mudou', 'removido', 'estudante'];
   const stats = {
-    total: publishers.filter(p => !['mudou', 'removido'].includes(p.status)).length,
-    regPioneers: publishers.filter(p => p.privileges?.includes("Pioneiro Regular") && !['mudou', 'removido'].includes(p.status)).length,
-    auxPioneers: publishers.filter(p => !['mudou', 'removido'].includes(p.status) && isAuxPioneerInMonth(p, now.getFullYear(), now.getMonth() + 1)).length,
+    total: publishers.filter(p => !naoContaComoPublicador.includes(p.status)).length,
+    regPioneers: publishers.filter(p => p.privileges?.includes("Pioneiro Regular") && !naoContaComoPublicador.includes(p.status)).length,
+    auxPioneers: publishers.filter(p => !naoContaComoPublicador.includes(p.status) && isAuxPioneerInMonth(p, now.getFullYear(), now.getMonth() + 1)).length,
     inactive: publishers.filter(p => p.status === 'inactive').length
   };
 
@@ -269,6 +271,7 @@ export default function Publishers() {
                 <SelectItem value="active">Ativo</SelectItem>
                 <SelectItem value="inactive">Inativo</SelectItem>
                 <SelectItem value="repreendido">Repreendido</SelectItem>
+                <SelectItem value="estudante">Estudante</SelectItem>
                 <SelectItem value="mudou">Mudou</SelectItem>
                 <SelectItem value="removido">Removido</SelectItem>
               </SelectContent>
@@ -324,9 +327,9 @@ export default function Publishers() {
                     <TableCell>
                       <Badge className={cn(
                         "text-[10px] font-bold",
-                        p.status === 'active' ? "bg-green-500" : p.status === 'inactive' ? "bg-red-500" : "bg-slate-500"
+                        p.status === 'active' ? "bg-green-500" : p.status === 'inactive' ? "bg-red-500" : p.status === 'estudante' ? "bg-indigo-500" : "bg-slate-500"
                       )}>
-                        {p.status === 'active' ? 'Ativo' : p.status === 'inactive' ? 'Inativo' : p.status === 'repreendido' ? 'Repreendido' : p.status === 'removido' ? 'Removido' : 'Mudou'}
+                        {p.status === 'active' ? 'Ativo' : p.status === 'inactive' ? 'Inativo' : p.status === 'repreendido' ? 'Repreendido' : p.status === 'estudante' ? 'Estudante' : p.status === 'removido' ? 'Removido' : 'Mudou'}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right whitespace-nowrap">
@@ -507,6 +510,7 @@ export default function Publishers() {
                     <SelectItem value="active">Ativo</SelectItem>
                     <SelectItem value="inactive">Inativo</SelectItem>
                     <SelectItem value="repreendido">Repreendido</SelectItem>
+                    <SelectItem value="estudante">Estudante</SelectItem>
                     <SelectItem value="mudou">Mudou</SelectItem>
                     <SelectItem value="removido">Removido</SelectItem>
                   </SelectContent>

@@ -87,7 +87,8 @@ export default function School() {
     const { data: pubs } = await supabase
       .from("publishers")
       .select("id, full_name, privileges, gender, phone")
-      .in("status", ["active", "repreendido"])
+      // "estudante" entra aqui: participa das partes de estudante da reunião
+      .in("status", ["active", "repreendido", "estudante"])
       .order("full_name");
     setPublishers(pubs || []);
   };

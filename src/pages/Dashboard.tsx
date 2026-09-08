@@ -83,7 +83,7 @@ export default function Dashboard() {
     const { count: totalPubs } = await supabase
       .from("publishers")
       .select("*", { count: "exact", head: true })
-      .not("status", "in", '("mudou","removido")');
+      .not("status", "in", '("mudou","removido","estudante")');
 
     const { count: activePubs } = await supabase
       .from("publishers")
@@ -318,7 +318,7 @@ export default function Dashboard() {
   };
 
   const cards = [
-    { title: "Total de Publicadores", value: stats.totalPublishers, icon: Users, color: "text-primary", desc: "Exceto mudou/removido" },
+    { title: "Total de Publicadores", value: stats.totalPublishers, icon: Users, color: "text-primary", desc: "Exceto mudou/removido/estudante" },
     { title: "Publicadores Ativos", value: stats.activePublishers, icon: TrendingUp, color: "text-green-600", desc: "Ativos + Repreendidos" },
     { title: "Grupos", value: stats.totalGroups, icon: LayoutGrid, color: "text-orange-500", desc: "Grupos de serviço" },
     { title: "Territórios", value: stats.totalTerritories, icon: MapPin, color: "text-accent", desc: "Total cadastrado" },
