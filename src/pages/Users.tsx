@@ -41,7 +41,6 @@ const PAGES = [
   { id: "school", name: "Escola" },
   { id: "territories", name: "Territórios" },
   { id: "transport", name: "Transporte" },
-  { id: "users", name: "Gerenciar Usuários" },
   { id: "settings", name: "Configurações" },
 ];
 
@@ -101,6 +100,10 @@ export default function Users() {
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedUser) return;
+    if (editData.password && editData.password.length < 6) {
+      toast.error("A nova senha precisa ter pelo menos 6 caracteres.");
+      return;
+    }
     setLoading(true);
 
     const updates: any = {
@@ -117,6 +120,20 @@ export default function Users() {
       toast.error("Erro ao atualizar perfil: " + profileError.message);
       setLoading(false);
       return;
+    }
+
+    if (editData.password) {
+      // Função no banco (só admin): o navegador não pode alterar a senha de outra conta.
+      const { error: passwordError } = await supabase.rpc("admin_set_password" as never, {
+        target_user: selectedUser.id,
+        new_password: editData.password,
+      } as never);
+
+      if (passwordError) {
+        toast.error("Dados salvos, mas a senha não foi alterada: " + passwordError.message);
+        setLoading(false);
+        return;
+      }
     }
 
     toast.success("Usuário atualizado com sucesso!");

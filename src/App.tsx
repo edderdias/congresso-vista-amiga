@@ -41,7 +41,7 @@ const App = () => (
           <Route path="/relatorio-publico" element={<PublicReport />} />
           <Route path="/relatorio-publico/:groupNumber" element={<PublicReport />} />
           <Route path="/calendario" element={<PublicCalendar />} />
-          <Route path="/print-meeting/:year/:month" element={<MeetingPrint />} />
+          <Route path="/print-meeting/:year/:month" element={<Layout pageId="meetings" bare><MeetingPrint /></Layout>} />
           <Route path="/" element={<Layout><Dashboard /></Layout>} />
           <Route path="/reports" element={<Layout><Reports /></Layout>} />
           <Route path="/groups" element={<Layout><Groups /></Layout>} />

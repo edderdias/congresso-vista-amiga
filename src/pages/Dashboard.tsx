@@ -317,6 +317,13 @@ export default function Dashboard() {
     }
   };
 
+  // Publicadores não relatam horas; o total de horas vem dos dois tipos de pioneiro.
+  const reportTotals = {
+    count: reportStats.pub.count + reportStats.aux.count + reportStats.reg.count,
+    hours: reportStats.aux.hours + reportStats.reg.hours,
+    studies: reportStats.pub.studies + reportStats.aux.studies + reportStats.reg.studies,
+  };
+
   const cards = [
     { title: "Total de Publicadores", value: stats.totalPublishers, icon: Users, color: "text-primary", desc: "Exceto mudou/removido/estudante" },
     { title: "Publicadores Ativos", value: stats.activePublishers, icon: TrendingUp, color: "text-green-600", desc: "Ativos + Repreendidos" },
@@ -431,6 +438,12 @@ export default function Dashboard() {
                 </div>
               </div>
             </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 rounded-lg border bg-white px-4 py-3 text-sm shadow-sm">
+            <span>Total de relatórios: <strong>{reportTotals.count}</strong></span>
+            <span>Total de horas: <strong>{reportTotals.hours}</strong></span>
+            <span>Total de estudos: <strong>{reportTotals.studies}</strong></span>
           </div>
         </CardContent>
       </Card>

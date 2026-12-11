@@ -81,3 +81,34 @@ export const resolvePioneerStatus = (
   if (isAuxPioneerInMonth(publisher, year, month)) return "pioneiro_auxiliar";
   return "publicador";
 };
+
+/**
+ * Campos do cadastro a gravar quando o status de pioneiro é trocado no relatório.
+ * Mexe só nos privilégios de pioneiro e segue o cadastro do publicador: período
+ * já salvo é mantido e auxiliar novo entra por tempo indeterminado. Se o período
+ * salvo não cobre o mês do relatório, passa a valer o mês do relatório.
+ */
+export const pioneerRegistrationUpdate = (
+  publisher: AuxPioneerInfo | null | undefined,
+  status: PioneerStatus,
+  year: number,
+  month: number
+) => {
+  const privileges = (publisher?.privileges || []).filter(
+    p => p !== "Pioneiro Regular" && p !== "Pioneiro Auxiliar"
+  );
+  if (status === "pioneiro_regular") privileges.push("Pioneiro Regular");
+  if (status === "pioneiro_auxiliar") privileges.push("Pioneiro Auxiliar");
+
+  const period = (mode: AuxPioneerMode | null, startMonth: string | null) => ({
+    privileges,
+    aux_pioneer_mode: mode,
+    aux_pioneer_start_month: startMonth,
+    aux_pioneer_end_month: null,
+  });
+
+  if (status !== "pioneiro_auxiliar") return period(null, null);
+  if (!publisher?.privileges?.includes("Pioneiro Auxiliar")) return period("indeterminado", null);
+  if (isAuxPioneerInMonth(publisher, year, month)) return { privileges };
+  return period("mes_unico", `${year}-${String(month).padStart(2, "0")}`);
+};

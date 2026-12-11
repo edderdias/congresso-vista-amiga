@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { canAccess } from "@/lib/permissions";
 
 const allItems = [
   { id: "dashboard", title: "Dashboard", url: "/", icon: LayoutDashboard },
@@ -55,10 +56,7 @@ export function AppSidebar({ userProfile }: AppSidebarProps) {
     else navigate("/auth");
   };
 
-  const filteredItems = allItems.filter(item => {
-    if (userProfile?.role === 'admin') return true;
-    return userProfile?.permissions?.[item.id];
-  });
+  const filteredItems = allItems.filter(item => canAccess(userProfile, item.id));
 
   return (
     <Sidebar collapsible="icon">

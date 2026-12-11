@@ -21,6 +21,18 @@ export default function Settings() {
     shared_congregations: [] as string[],
     prevent_duplicate_designations: true,
     prevent_duplicate_students: true
+  } as {
+    congregation_name: string;
+    coordinator_name: string;
+    secretary_name: string;
+    service_overseer_name: string;
+    address: string;
+    is_shared_building: boolean;
+    shared_congregations: string[];
+    prevent_duplicate_designations: boolean;
+    prevent_duplicate_students: boolean;
+    // Opcional: só é enviado depois de existir no banco ou de ser marcado.
+    same_audio_video_operator?: boolean;
   });
 
   useEffect(() => { loadSettings(); }, []);
@@ -91,6 +103,18 @@ export default function Settings() {
                   onCheckedChange={(v) => setFormData({...formData, prevent_duplicate_students: !!v})} 
                 />
                 <Label htmlFor="prevent_student" className="cursor-pointer">Não permitir repetir estudante no mesmo programa da escola</Label>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t space-y-4">
+              <h3 className="font-bold text-lg">Áudio e Vídeo</h3>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="same_av_operator"
+                  checked={!!formData.same_audio_video_operator}
+                  onCheckedChange={(v) => setFormData({...formData, same_audio_video_operator: !!v})}
+                />
+                <Label htmlFor="same_av_operator" className="cursor-pointer">O operador de áudio é o mesmo do vídeo</Label>
               </div>
             </div>
 

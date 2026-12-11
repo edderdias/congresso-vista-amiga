@@ -133,6 +133,8 @@ export default function Meetings() {
                         <SelectItem value="Visita do Viajante (Final de Semana)">Visita do Viajante (Final de Semana)</SelectItem>
                         <SelectItem value="Celebração">Celebração</SelectItem>
                         <SelectItem value="Especial">Especial</SelectItem>
+                        <SelectItem value="Assembleia">Assembleia</SelectItem>
+                        <SelectItem value="Congresso">Congresso</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>

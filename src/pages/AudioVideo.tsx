@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Plus, Pencil, Monitor, Mic, User, MapPin, Eye, Info, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { isWeekEvent } from "@/lib/meetings";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -15,6 +16,7 @@ import { ptBR } from "date-fns/locale";
 export default function AudioVideo() {
   const [meetings, setMeetings] = useState<any[]>([]);
   const [publishers, setPublishers] = useState<any[]>([]);
+  const [sameOperator, setSameOperator] = useState(false);
   const [open, setOpen] = useState(false);
   const [viewOpen, setViewOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -42,20 +44,23 @@ export default function AudioVideo() {
       const start = `${filterYear}-${filterMonth}-01`;
       const end = format(endOfMonth(parseISO(start)), "yyyy-MM-dd");
 
-      const [pubsResponse, meetingsResponse, avResponse] = await Promise.all([
+      const [pubsResponse, meetingsResponse, avResponse, settingsResponse] = await Promise.all([
         supabase.from("publishers").select("id, full_name, privileges, phone"),
         supabase.from("meetings")
           .select("*")
           .gte("date", start)
           .lte("date", end)
           .order("date", { ascending: true }),
-        supabase.from("av_designations").select("*")
+        supabase.from("av_designations").select("*"),
+        supabase.from("settings").select("*").maybeSingle()
       ]);
+
+      setSameOperator(!!(settingsResponse.data as any)?.same_audio_video_operator);
 
       if (pubsResponse.data) setPublishers(pubsResponse.data);
       
       if (meetingsResponse.data) {
-        const meetingsWithAv = meetingsResponse.data.map(m => ({
+        const meetingsWithAv = meetingsResponse.data.filter(m => !isWeekEvent(m.type)).map(m => ({
           ...m,
           av_designations: avResponse.data ? avResponse.data.filter(av => av.meeting_id === m.id) : []
         }));
@@ -70,9 +75,11 @@ export default function AudioVideo() {
   const handleDesignate = (meeting: any) => {
     setSelectedMeeting(meeting);
     const desig = meeting.av_designations?.[0];
+    // Com operador único, aproveita quem estiver preenchido em qualquer um dos dois.
+    const operatorId = desig?.operator_id || (sameOperator && desig?.video_operator_id) || "none";
     setFormData({
-      operator_id: desig?.operator_id || "none",
-      video_operator_id: desig?.video_operator_id || "none",
+      operator_id: operatorId,
+      video_operator_id: sameOperator ? operatorId : desig?.video_operator_id || "none",
       mic_1_id: desig?.mic_1_id || "none",
       mic_2_id: desig?.mic_2_id || "none",
       stage_id: desig?.stage_id || "none",
@@ -244,10 +251,10 @@ export default function AudioVideo() {
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-2 gap-4">
+              {sameOperator ? (
                 <div className="space-y-2">
-                  <Label className="flex items-center gap-2"><Monitor className="h-4 w-4" /> Operador de Áudio</Label>
-                  <Select value={formData.operator_id} onValueChange={v => setFormData({...formData, operator_id: v})}>
+                  <Label className="flex items-center gap-2"><Monitor className="h-4 w-4" /> Operador de Áudio e Vídeo</Label>
+                  <Select value={formData.operator_id} onValueChange={v => setFormData({...formData, operator_id: v, video_operator_id: v})}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">Nenhum</SelectItem>
@@ -255,17 +262,30 @@ export default function AudioVideo() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label className="flex items-center gap-2"><Monitor className="h-4 w-4" /> Operador de Vídeo</Label>
-                  <Select value={formData.video_operator_id} onValueChange={v => setFormData({...formData, video_operator_id: v})}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Nenhum</SelectItem>
-                      {avPublishers.map(p => <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+              ) : (
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2"><Monitor className="h-4 w-4" /> Operador de Áudio</Label>
+                    <Select value={formData.operator_id} onValueChange={v => setFormData({...formData, operator_id: v})}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Nenhum</SelectItem>
+                        {avPublishers.map(p => <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2"><Monitor className="h-4 w-4" /> Operador de Vídeo</Label>
+                    <Select value={formData.video_operator_id} onValueChange={v => setFormData({...formData, video_operator_id: v})}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Nenhum</SelectItem>
+                        {avPublishers.map(p => <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">

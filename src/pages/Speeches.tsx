@@ -16,6 +16,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PaginationControls } from "@/components/PaginationControls";
+import { OutlineCombobox } from "@/components/OutlineCombobox";
 
 interface Outline {
   id: string;
@@ -310,16 +311,11 @@ export default function Speeches() {
                   </div>
                   <div className="space-y-2">
                     <Label>Tema do Esboço</Label>
-                    <Select value={speechFormData.title} onValueChange={(v) => setSpeechFormData({...speechFormData, title: v})}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione o tema" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableOutlines.map((o) => (
-                          <SelectItem key={o.id} value={o.title}>{o.title}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <OutlineCombobox
+                      outlines={availableOutlines}
+                      value={speechFormData.title}
+                      onChange={(v) => setSpeechFormData({...speechFormData, title: v})}
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label>Orador</Label>

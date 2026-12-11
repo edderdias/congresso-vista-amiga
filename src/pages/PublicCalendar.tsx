@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isWithinInterval, parseISO, addMonths, subMonths, isSameMonth } from "date-fns";
+import { WEEK_EVENT_TYPES, isWeekEvent } from "@/lib/meetings";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isWithinInterval, parseISO, addMonths, subMonths, isSameMonth, isSameWeek } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Monitor, Brush, Info, BookOpen, Mic2, User, Users, Heart, Star, Mic } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Monitor, Brush, Info, BookOpen, Mic2, User, Users, Heart, Star, Mic, Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -14,6 +15,7 @@ export default function PublicCalendar() {
   const [cleaning, setCleaning] = useState<any[]>([]);
   const [av, setAv] = useState<any[]>([]);
   const [meetings, setMeetings] = useState<any[]>([]);
+  const [weekEvents, setWeekEvents] = useState<any[]>([]);
   const [designations, setDesignations] = useState<any[]>([]);
   const [school_assignments, setSchool] = useState<any[]>([]);
   const [speeches, setSpeeches] = useState<any[]>([]);
@@ -28,15 +30,20 @@ export default function PublicCalendar() {
     const start = format(startOfMonth(currentMonth), 'yyyy-MM-dd');
     const end = format(endOfMonth(currentMonth), 'yyyy-MM-dd');
 
+    // As semanas das bordas incluem dias de outros meses.
+    const gridStart = format(startOfWeek(startOfMonth(currentMonth), { weekStartsOn: 1 }), 'yyyy-MM-dd');
+    const gridEnd = format(endOfWeek(endOfMonth(currentMonth), { weekStartsOn: 1 }), 'yyyy-MM-dd');
+
     try {
-      const [pubs, meets, clean, avDesig, theocratic, schoolDesig, speechesData] = await Promise.all([
+      const [pubs, meets, clean, avDesig, theocratic, schoolDesig, speechesData, events] = await Promise.all([
         supabase.from("publishers").select("id, full_name"),
         supabase.from("meetings").select("*").gte("date", start).lte("date", end),
         supabase.from("cleaning_schedules").select("*, groups(group_number)").lte('start_date', end).gte('end_date', start),
         supabase.from("av_designations").select("*"),
         supabase.from("designations").select("*").gte("meeting_date", start).lte("meeting_date", end),
         supabase.from("school_assignments").select("*").gte("meeting_date", start).lte("meeting_date", end),
-        supabase.from("speeches").select("*").gte("date", start).lte("date", end)
+        supabase.from("speeches").select("*").gte("date", start).lte("date", end),
+        supabase.from("meetings").select("*").in("type", WEEK_EVENT_TYPES).gte("date", gridStart).lte("date", gridEnd)
       ]);
 
       setPublishers(pubs.data || []);
@@ -46,6 +53,7 @@ export default function PublicCalendar() {
       setDesignations(theocratic.data || []);
       setSchool(schoolDesig.data || []);
       setSpeeches(speechesData.data || []);
+      setWeekEvents(events.data || []);
     } catch (error) {
       console.error("[PublicCalendar] Erro ao carregar dados:", error);
     } finally {
@@ -93,7 +101,8 @@ export default function PublicCalendar() {
               ) : (
                 calendarDays.map((day, i) => {
                   const dayStr = format(day, 'yyyy-MM-dd');
-                  const dayMeets = meetings.filter(m => m.date === dayStr);
+                  const dayMeets = meetings.filter(m => m.date === dayStr && !isWeekEvent(m.type));
+                  const dayEvents = weekEvents.filter(e => isSameWeek(day, parseISO(e.date), { weekStartsOn: 1 }));
                   
                   const dayClean = cleaning.filter(s => {
                     if (!s.start_date || !s.end_date) return false;
@@ -111,6 +120,20 @@ export default function PublicCalendar() {
                     <div key={i} className={cn("min-h-[150px] p-2 border-r border-b bg-white", !isSameMonth(day, currentMonth) && "bg-slate-50 opacity-40")}>
                       <span className="text-sm font-bold text-slate-400">{format(day, 'd')}</span>
                       <div className="mt-2 space-y-2">
+                        {dayEvents.map(e => (
+                          <div
+                            key={e.id}
+                            onClick={() => setSelectedEvent({ type: 'week_event', data: e })}
+                            className="p-2 rounded border cursor-pointer transition-colors bg-purple-50 border-purple-200 hover:bg-purple-100"
+                          >
+                            <div className="flex items-center gap-1 text-[10px] font-bold text-purple-800 uppercase">
+                              <Flag size={10} /> {e.type}
+                            </div>
+                            <div className="text-[8px] text-purple-600">
+                              Semana de {e.type} · {format(parseISO(e.date), "dd/MM")}
+                            </div>
+                          </div>
+                        ))}
                         {dayMeets.map(m => {
                           const dAv = av.find(a => a.meeting_id === m.id);
                           const dTheocratic = designations.filter(d => d.meeting_date === m.date);
@@ -176,7 +199,7 @@ export default function PublicCalendar() {
           <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-xl">
-                <Info className="h-6 w-6 text-primary" /> Detalhes da Designação
+                <Info className="h-6 w-6 text-primary" /> {selectedEvent?.type === 'week_event' ? `Semana de ${selectedEvent.data.type}` : "Detalhes da Designação"}
               </DialogTitle>
               <DialogDescription className="text-base">
                 {selectedEvent?.data?.date ? format(parseISO(selectedEvent.data.date), "EEEE, dd 'de' MMMM 'de' yyyy", { locale: ptBR }) : ""}
@@ -184,7 +207,15 @@ export default function PublicCalendar() {
             </DialogHeader>
             
             <div className="space-y-8 pt-4">
-              {selectedEvent?.type === 'meeting' ? (
+              {selectedEvent?.type === 'week_event' ? (
+                <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                  <Label className="text-purple-800 font-bold text-xs uppercase">{selectedEvent.data.type}</Label>
+                  <p className="text-2xl font-black text-purple-900">{format(parseISO(selectedEvent.data.date), "dd/MM/yyyy")}</p>
+                  <p className="text-sm text-purple-700">
+                    Semana de {format(startOfWeek(parseISO(selectedEvent.data.date), { weekStartsOn: 1 }), "dd/MM")} a {format(endOfWeek(parseISO(selectedEvent.data.date), { weekStartsOn: 1 }), "dd/MM")}
+                  </p>
+                </div>
+              ) : selectedEvent?.type === 'meeting' ? (
                 <>
                   {/* Seção Áudio e Vídeo */}
                   <div className="space-y-3">
