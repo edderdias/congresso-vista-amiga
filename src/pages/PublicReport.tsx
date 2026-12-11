@@ -100,6 +100,14 @@ export default function PublicReport() {
   };
 
   const loadPublishers = async (groupId: string) => {
+    // Função do banco: sem login, expõe só o nome e o tipo de pioneiro.
+    const { data: publicData, error } = await supabase.rpc("public_report_publishers" as never, { p_group_id: groupId } as never);
+    if (!error) {
+      setPublishers(publicData || []);
+      return;
+    }
+
+    // Enquanto o SQL não for aplicado, a função não existe: mantém a consulta direta.
     const { data } = await supabase
       .from("publishers")
       .select("id, full_name, privileges, aux_pioneer_mode, aux_pioneer_start_month, aux_pioneer_end_month")
@@ -313,7 +321,8 @@ export default function PublicReport() {
                   type="number"
                   min="0"
                   className="w-full"
-                  value={formData.hours}
+                  placeholder="0"
+                  value={formData.hours || ""}
                   onChange={e => setFormData({...formData, hours: parseInt(e.target.value) || 0})}
                 />
                 <p className="text-[11px] text-muted-foreground leading-tight mt-1">
@@ -328,7 +337,8 @@ export default function PublicReport() {
                   type="number" 
                   min="0"
                   className="w-full"
-                  value={formData.bible_studies}
+                  placeholder="0"
+                  value={formData.bible_studies || ""}
                   onChange={e => setFormData({...formData, bible_studies: parseInt(e.target.value) || 0})}
                 />
               </div>
@@ -342,7 +352,8 @@ export default function PublicReport() {
                     min="0"
                     max="55"
                     className="w-full"
-                    value={formData.credits}
+                    placeholder="0"
+                    value={formData.credits || ""}
                     onChange={e => setFormData({...formData, credits: parseInt(e.target.value) || 0})}
                   />
                 </div>

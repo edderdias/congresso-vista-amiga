@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { isWeekEvent } from "@/lib/meetings";
 import { format, parseISO, startOfMonth, endOfMonth, startOfWeek, endOfWeek, isWithinInterval, addDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
@@ -47,12 +48,14 @@ export default function MeetingPrint() {
         const wStart = current;
         const wEnd = endOfWeek(current, { weekStartsOn: 1 });
         
-        const weekMeetings = (meets.data || []).filter(m => {
+        const allWeekMeetings = (meets.data || []).filter(m => {
           const d = parseISO(m.date);
           return d >= wStart && d <= wEnd;
         });
+        const weekEvent = allWeekMeetings.find(m => isWeekEvent(m.type));
+        const weekMeetings = allWeekMeetings.filter(m => !isWeekEvent(m.type));
 
-        if (weekMeetings.length > 0) {
+        if (allWeekMeetings.length > 0) {
           const midweek = weekMeetings.find(m => m.type.includes("Meio de Semana"));
           const weekend = weekMeetings.find(m => m.type.includes("Final de Semana") || m.type === "Especial" || m.type === "Celebração");
           
@@ -65,6 +68,7 @@ export default function MeetingPrint() {
           groupedWeeks.push({
             start: wStart,
             end: wEnd,
+            event: weekEvent,
             midweek,
             weekend,
             cleaning: weekCleaning,
@@ -163,54 +167,63 @@ export default function MeetingPrint() {
                 {format(week.start, "dd", { locale: ptBR })} A {format(week.end, "dd 'DE' MMMM", { locale: ptBR })}
               </div>
 
-              <h2>Designações Mecânicas</h2>
+              {week.event && (
+                <div className="data-destaque">Semana de {week.event.type} · {format(parseISO(week.event.date), "dd/MM")}</div>
+              )}
 
-              <table className="tabela-designacoes">
-                <thead>
-                  <tr>
-                    <th colSpan={3}>Áudio e Vídeo</th>
-                    <th colSpan={2}>Indicadores</th>
-                  </tr>
-                  <tr>
-                    <th className="col-pequena"></th>
-                    <th>Operador</th>
-                    <th>Microfones Volante</th>
-                    <th>Interno e Palco</th>
-                    <th>Externo</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td className="col-pequena">Q</td>
-                    <td>{getPubName(avMid?.operator_id)}</td>
-                    <td>{getPubName(avMid?.mic_1_id)}, {getPubName(avMid?.mic_2_id)}</td>
-                    <td>{getPubName(avMid?.stage_id)}</td>
-                    <td>{getPubName(avMid?.external_indicator_id)}</td>
-                  </tr>
-                  <tr>
-                    <td className="col-pequena">D</td>
-                    <td>{getPubName(avEnd?.operator_id)}</td>
-                    <td>{getPubName(avEnd?.mic_1_id)}, {getPubName(avEnd?.mic_2_id)}</td>
-                    <td>{getPubName(avEnd?.stage_id)}</td>
-                    <td>{getPubName(avEnd?.external_indicator_id)}</td>
-                  </tr>
-                </tbody>
-              </table>
+              {/* Semana só com assembleia/congresso não tem designações nem limpeza para listar. */}
+              {(week.midweek || week.weekend) && (
+                <>
+                <h2>Designações Mecânicas</h2>
 
-              <div className="secao-limpeza">
-                <div className="info-limpeza">
-                  <div className="limpeza-headers">
-                    <div className="limpeza-item">Semanal</div>
-                    <div className="limpeza-item">Pós-Reunião</div>
-                  </div>
-                  <div className="limpeza-body">
-                    <div className="limpeza-item grupo">
-                      {week.cleaning ? (week.cleaning.group_id ? `Grupo ${week.cleaning.groups?.group_number}` : week.cleaning.notes) : "-"}
+                <table className="tabela-designacoes">
+                  <thead>
+                    <tr>
+                      <th colSpan={3}>Áudio e Vídeo</th>
+                      <th colSpan={2}>Indicadores</th>
+                    </tr>
+                    <tr>
+                      <th className="col-pequena"></th>
+                      <th>Operador</th>
+                      <th>Microfones Volante</th>
+                      <th>Interno e Palco</th>
+                      <th>Externo</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td className="col-pequena">Q</td>
+                      <td>{getPubName(avMid?.operator_id)}</td>
+                      <td>{getPubName(avMid?.mic_1_id)}, {getPubName(avMid?.mic_2_id)}</td>
+                      <td>{getPubName(avMid?.stage_id)}</td>
+                      <td>{getPubName(avMid?.external_indicator_id)}</td>
+                    </tr>
+                    <tr>
+                      <td className="col-pequena">D</td>
+                      <td>{getPubName(avEnd?.operator_id)}</td>
+                      <td>{getPubName(avEnd?.mic_1_id)}, {getPubName(avEnd?.mic_2_id)}</td>
+                      <td>{getPubName(avEnd?.stage_id)}</td>
+                      <td>{getPubName(avEnd?.external_indicator_id)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div className="secao-limpeza">
+                  <div className="info-limpeza">
+                    <div className="limpeza-headers">
+                      <div className="limpeza-item">Semanal</div>
+                      <div className="limpeza-item">Pós-Reunião</div>
+                    </div>
+                    <div className="limpeza-body">
+                      <div className="limpeza-item grupo">
+                        {week.cleaning ? (week.cleaning.group_id ? `Grupo ${week.cleaning.groups?.group_number}` : week.cleaning.notes) : "-"}
+                      </div>
                     </div>
                   </div>
+                  <p className="nota-importante">Verifique com antecedência as designações. Revise as orientações para a limpeza, áudio e vídeo e para indicadores antes de cumprir as designações.</p>
                 </div>
-                <p className="nota-importante">Verifique com antecedência as designações. Revise as orientações para a limpeza, áudio e vídeo e para indicadores antes de cumprir as designações.</p>
-              </div>
+                </>
+              )}
 
               {week.midweek && (
                 <>

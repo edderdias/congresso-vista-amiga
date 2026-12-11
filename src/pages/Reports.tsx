@@ -18,7 +18,7 @@ import { PaginationControls } from "@/components/PaginationControls";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { resolvePioneerStatus } from "@/lib/pioneiro";
+import { resolvePioneerStatus, pioneerRegistrationUpdate, type PioneerStatus } from "@/lib/pioneiro";
 
 interface Report {
   id: string;
@@ -67,6 +67,9 @@ export default function Reports() {
     participated: true,
     pioneer_status: "publicador" as any,
   });
+
+  // Na edição, o cadastro do publicador só muda se o status for alterado.
+  const [originalStatus, setOriginalStatus] = useState<PioneerStatus>("publicador");
 
   useEffect(() => {
     loadReports();
@@ -151,6 +154,7 @@ export default function Reports() {
     const groupId = group?.id || "";
     
     await loadPublishersByGroup(groupId);
+    setOriginalStatus(report.pioneer_status);
     
     const cleanNotes = parseReportNotes(report.notes);
 
@@ -176,7 +180,34 @@ export default function Reports() {
       ? resolvePioneerStatus(pub, formData.year, parseInt(formData.month))
       : "publicador";
 
+    setOriginalStatus(status);
     setFormData({ ...formData, publisher_id: pubId, pioneer_status: status });
+  };
+
+  /** Reflete no cadastro do publicador o privilégio escolhido na edição do relatório. */
+  const syncPublisherPioneerStatus = async () => {
+    const status: PioneerStatus = formData.pioneer_status;
+    if (status === originalStatus) return;
+
+    const { data: pub, error: loadError } = await supabase
+      .from("publishers")
+      .select("privileges, aux_pioneer_mode, aux_pioneer_start_month, aux_pioneer_end_month")
+      .eq("id", formData.publisher_id)
+      .single();
+
+    const { error } = loadError
+      ? { error: loadError }
+      : await supabase
+          .from("publishers")
+          .update(pioneerRegistrationUpdate(pub, status, formData.year, parseInt(formData.month)))
+          .eq("id", formData.publisher_id);
+
+    if (error) {
+      toast.error("Relatório salvo, mas o cadastro do publicador não foi atualizado: " + error.message);
+      return;
+    }
+    loadAllActivePublishers();
+    loadPublishersByGroup(formData.group_id);
   };
 
   // Auxiliar depende do mês: ao trocar mês/ano de um lançamento novo, recalcula o status padrão.
@@ -226,6 +257,7 @@ export default function Reports() {
       }
     } else {
       toast.success("Relatório salvo com sucesso!");
+      if (editingReportId) await syncPublisherPioneerStatus();
       setOpen(false);
       loadReports();
     }
@@ -233,6 +265,7 @@ export default function Reports() {
 
   const resetForm = () => {
     setEditingReportId(null);
+    setOriginalStatus("publicador");
     setFormData({
       group_id: "",
       publisher_id: "",

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { isWeekEvent } from "@/lib/meetings";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -40,7 +41,7 @@ export default function Attendance() {
       .from("meetings")
       .select("*")
       .order("date", { ascending: false });
-    setMeetings(data || []);
+    setMeetings((data || []).filter(m => !isWeekEvent(m.type)));
   };
 
   const loadData = async () => {

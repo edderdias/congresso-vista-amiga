@@ -5,17 +5,24 @@ import { AppSidebar } from "@/components/AppSidebar";
 import { supabase } from "@/integrations/supabase/client";
 import { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
+import { canAccess, firstAllowedPath } from "@/lib/permissions";
 
 interface LayoutProps {
   children: React.ReactNode;
+  /** Permissão exigida quando a rota não tem o mesmo nome da página. */
+  pageId?: string;
+  /** Sem menu e cabeçalho (ex.: tela de impressão). */
+  bare?: boolean;
 }
 
-export function Layout({ children }: LayoutProps) {
+export function Layout({ children, pageId, bare }: LayoutProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
+  const currentPage = pageId || location.pathname.split("/")[1]?.toLowerCase() || "dashboard";
+  const allowed = profile?.status === "active" && canAccess(profile, currentPage);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -55,18 +62,17 @@ export function Layout({ children }: LayoutProps) {
           supabase.auth.signOut();
           toast.error("Seu acesso foi desativado ou ainda não foi aprovado.");
           navigate("/auth");
-        } else {
-          const path = location.pathname.replace("/", "") || "dashboard";
-          const hasPermission = profile.role === 'admin' || profile.permissions?.[path];
-          
-          if (!hasPermission && path !== "auth") {
+        } else if (!allowed) {
+          // Na raiz é só o destino padrão após o login; nas demais, avisa o bloqueio.
+          if (location.pathname !== "/") {
             toast.error("Você não tem permissão para acessar esta página.");
-            navigate("/");
           }
+          const fallback = firstAllowedPath(profile);
+          if (fallback && fallback !== location.pathname) navigate(fallback, { replace: true });
         }
       }
     }
-  }, [loading, session, profile, navigate, location.pathname]);
+  }, [loading, session, profile, allowed, navigate, location.pathname]);
 
   if (loading) {
     return (
@@ -76,7 +82,16 @@ export function Layout({ children }: LayoutProps) {
     );
   }
 
-  if (!session || !profile) return null;
+  if (!session || !profile || profile.status !== "active") return null;
+
+  // A página só é montada com permissão, para não exibir nem carregar dados antes do redirecionamento.
+  const content = allowed ? children : (
+    <div className="p-6 text-center text-muted-foreground">
+      Você não tem permissão para acessar esta página.
+    </div>
+  );
+
+  if (bare) return <>{content}</>;
 
   return (
     <SidebarProvider>
@@ -94,7 +109,7 @@ export function Layout({ children }: LayoutProps) {
             </div>
           </header>
           <main className="flex-1 overflow-auto bg-background p-4 sm:p-6">
-            {children}
+            {content}
           </main>
           <footer className="border-t bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-center text-xs text-muted-foreground">
             © Copyright 2026 Eder Dias | Desenvolvido por Eder Dias

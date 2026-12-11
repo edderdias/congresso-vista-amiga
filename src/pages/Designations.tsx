@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Plus, Trash2, Pencil, Calendar as CalendarIcon, User, BookOpen, Mic2, Clock, PlusCircle, Eye, Info, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { isWeekEvent } from "@/lib/meetings";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -103,7 +104,7 @@ export default function Designations() {
     ]);
 
     if (pubsRes.data) setPublishers(pubsRes.data);
-    if (meetsRes.data) setMeetings(meetsRes.data);
+    if (meetsRes.data) setMeetings(meetsRes.data.filter(m => !isWeekEvent(m.type)));
     
     if (desigRes.data) {
       const formatted = desigRes.data.map(d => {
